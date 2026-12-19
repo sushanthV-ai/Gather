@@ -35,7 +35,7 @@
   <section class="stat-grid" style="margin-bottom:0;" aria-label="RSVP summary">
     <div class="stat-pill is-going">
       <strong>{{ summary.going_people }}</strong>
-      <span>Going people ({{ summary.going_responses }} replies)</span>
+      <span>Going people ({% if summary.going_responses == 1 %}1 reply{% else %}{{ summary.going_responses }} replies{% endif %})</span>
     </div>
     <div class="stat-pill is-maybe">
       <strong>{{ summary.maybe_responses }}</strong>
@@ -43,7 +43,7 @@
     </div>
     <div class="stat-pill is-waitlist">
       <strong>{{ summary.waitlist_people }}</strong>
-      <span>Waitlist ({{ summary.waitlist_responses }} replies)</span>
+      <span>Waitlist ({% if summary.waitlist_responses == 1 %}1 reply{% else %}{{ summary.waitlist_responses }} replies{% endif %})</span>
     </div>
     <div class="stat-pill is-no">
       <strong>{{ summary.no_responses }}</strong>

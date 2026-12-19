@@ -51,10 +51,7 @@ pub fn router(state: AppState) -> Router {
             "/e/{slug}/host/slots/{slot_id}/delete",
             post(host::delete_slot),
         )
-        .route(
-            "/e/{slug}/host/slots/{slot_id}/lock",
-            post(host::lock_slot),
-        )
+        .route("/e/{slug}/host/slots/{slot_id}/lock", post(host::lock_slot))
         .route("/e/{slug}/host/items", post(host::add_item))
         .route(
             "/e/{slug}/host/items/{item_id}/delete",
@@ -170,7 +167,10 @@ pub(crate) fn append_cookie(headers: &mut HeaderMap, cookie: String) -> Result<(
     Ok(())
 }
 
-pub(crate) fn redirect_with_cookies(target: &str, cookies: Vec<String>) -> Result<Response, AppError> {
+pub(crate) fn redirect_with_cookies(
+    target: &str,
+    cookies: Vec<String>,
+) -> Result<Response, AppError> {
     let mut headers = HeaderMap::new();
     for cookie in cookies {
         append_cookie(&mut headers, cookie)?;
@@ -205,7 +205,13 @@ pub(crate) fn build_recent_cookie_add(headers: &HeaderMap, slug: &str, secure: b
             slugs.push(existing);
         }
     }
-    util::build_cookie("gather_recent", &slugs.join(","), "/", ONE_YEAR_SECS, secure)
+    util::build_cookie(
+        "gather_recent",
+        &slugs.join(","),
+        "/",
+        ONE_YEAR_SECS,
+        secure,
+    )
 }
 
 pub(crate) fn build_recent_cookie_remove(headers: &HeaderMap, slug: &str, secure: bool) -> String {
@@ -229,18 +235,36 @@ pub(crate) fn flash_from_code(code: Option<&str>) -> (Option<String>, bool) {
             Some("Loaded your private RSVP link. You can update your response below.".to_string()),
             false,
         ),
-        Some("poll_saved") => (Some("Your date poll votes have been saved.".to_string()), false),
+        Some("poll_saved") => (
+            Some("Your date poll votes have been saved.".to_string()),
+            false,
+        ),
         Some("item_claimed") => (Some("Thanks! You've claimed this item.".to_string()), false),
         Some("item_unclaimed") => (Some("Your claim has been removed.".to_string()), false),
         Some("item_added") => (Some("Item added to the bring list.".to_string()), false),
         // Guest error messages
-        Some("event_closed") => (Some("This event is closed for new responses.".to_string()), true),
-        Some("deadline_passed") => (Some("The RSVP deadline for this event has passed.".to_string()), true),
+        Some("event_closed") => (
+            Some("This event is closed for new responses.".to_string()),
+            true,
+        ),
+        Some("deadline_passed") => (
+            Some("The RSVP deadline for this event has passed.".to_string()),
+            true,
+        ),
         Some("name_required") => (Some("Please enter your name.".to_string()), true),
-        Some("item_full") => (Some("That item has already been fully claimed.".to_string()), true),
+        Some("item_full") => (
+            Some("That item has already been fully claimed.".to_string()),
+            true,
+        ),
         Some("item_required") => (Some("Please enter an item name.".to_string()), true),
-        Some("poll_empty") => (Some("Choose at least one date option before voting.".to_string()), true),
-        Some("invalid_input") => (Some("Please check your form details and try again.".to_string()), true),
+        Some("poll_empty") => (
+            Some("Choose at least one date option before voting.".to_string()),
+            true,
+        ),
+        Some("invalid_input") => (
+            Some("Please check your form details and try again.".to_string()),
+            true,
+        ),
         // Host success messages
         Some("event_updated") => (Some("Event details updated.".to_string()), false),
         Some("slot_added") => (Some("Poll slot added.".to_string()), false),
@@ -252,12 +276,24 @@ pub(crate) fn flash_from_code(code: Option<&str>) -> (Option<String>, bool) {
         Some("host_item_added") => (Some("Bring-list item added.".to_string()), false),
         Some("host_item_deleted") => (Some("Bring-list item removed.".to_string()), false),
         Some("rsvp_deleted") => (Some("Guest RSVP removed.".to_string()), false),
-        Some("rsvp_promoted") => (Some("Guest promoted from waitlist to Going.".to_string()), false),
-        Some("update_added") => (Some("Announcement posted to the event page.".to_string()), false),
+        Some("rsvp_promoted") => (
+            Some("Guest promoted from waitlist to Going.".to_string()),
+            false,
+        ),
+        Some("update_added") => (
+            Some("Announcement posted to the event page.".to_string()),
+            false,
+        ),
         Some("update_deleted") => (Some("Announcement deleted.".to_string()), false),
         // Host error messages
-        Some("slot_required") => (Some("Please enter a start date and time for the slot.".to_string()), true),
-        Some("update_required") => (Some("Please enter an announcement message.".to_string()), true),
+        Some("slot_required") => (
+            Some("Please enter a start date and time for the slot.".to_string()),
+            true,
+        ),
+        Some("update_required") => (
+            Some("Please enter an announcement message.".to_string()),
+            true,
+        ),
         Some("passcode_empty") => (
             Some("Enter a new passcode before selecting Set passcode.".to_string()),
             true,

@@ -55,7 +55,11 @@ pub async fn create_event(
     passcode_hash: Option<&str>,
 ) -> Result<Event, AppError> {
     let now = now_iso();
-    let mode = if input.mode == "poll" { "poll" } else { "fixed" };
+    let mode = if input.mode == "poll" {
+        "poll"
+    } else {
+        "fixed"
+    };
 
     let row = sqlx::query_as::<_, Event>(
         r#"
@@ -252,14 +256,13 @@ pub async fn lock_poll_slot(
 ) -> Result<PollSlot, AppError> {
     let mut tx = pool.begin().await?;
 
-    let exists = sqlx::query_as::<_, PollSlot>(
-        "SELECT * FROM poll_slots WHERE id = ? AND event_id = ?",
-    )
-    .bind(slot_id)
-    .bind(event_id)
-    .fetch_optional(&mut *tx)
-    .await?
-    .ok_or_else(|| AppError::NotFound("Poll slot not found.".to_string()))?;
+    let exists =
+        sqlx::query_as::<_, PollSlot>("SELECT * FROM poll_slots WHERE id = ? AND event_id = ?")
+            .bind(slot_id)
+            .bind(event_id)
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Poll slot not found.".to_string()))?;
 
     sqlx::query("UPDATE poll_slots SET is_locked = 0 WHERE event_id = ?")
         .bind(event_id)
@@ -319,13 +322,12 @@ pub async fn upsert_poll_votes(
             _ => continue,
         };
 
-        let belongs: Option<i64> = sqlx::query_scalar(
-            "SELECT id FROM poll_slots WHERE id = ? AND event_id = ?",
-        )
-        .bind(*slot_id)
-        .bind(event_id)
-        .fetch_optional(&mut *tx)
-        .await?;
+        let belongs: Option<i64> =
+            sqlx::query_scalar("SELECT id FROM poll_slots WHERE id = ? AND event_id = ?")
+                .bind(*slot_id)
+                .bind(event_id)
+                .fetch_optional(&mut *tx)
+                .await?;
 
         if belongs.is_none() {
             continue;
@@ -442,9 +444,11 @@ pub fn build_poll_matrix_for_viewer(
         .collect();
 
     voter_rows.sort_by(|a, b| {
-        b.is_me
-            .cmp(&a.is_me)
-            .then_with(|| a.voter_name.to_lowercase().cmp(&b.voter_name.to_lowercase()))
+        b.is_me.cmp(&a.is_me).then_with(|| {
+            a.voter_name
+                .to_lowercase()
+                .cmp(&b.voter_name.to_lowercase())
+        })
     });
 
     (slot_views, voter_rows)
@@ -478,13 +482,12 @@ pub async fn get_rsvp_by_token_hash(
     event_id: i64,
     edit_token_hash: &str,
 ) -> Result<Option<Rsvp>, AppError> {
-    let rsvp = sqlx::query_as::<_, Rsvp>(
-        "SELECT * FROM rsvps WHERE event_id = ? AND edit_token_hash = ?",
-    )
-    .bind(event_id)
-    .bind(edit_token_hash)
-    .fetch_optional(pool)
-    .await?;
+    let rsvp =
+        sqlx::query_as::<_, Rsvp>("SELECT * FROM rsvps WHERE event_id = ? AND edit_token_hash = ?")
+            .bind(event_id)
+            .bind(edit_token_hash)
+            .fetch_optional(pool)
+            .await?;
     Ok(rsvp)
 }
 
@@ -508,13 +511,12 @@ pub async fn upsert_rsvp(
         input.guest_count.clamp(1, 50)
     };
 
-    let existing = sqlx::query_as::<_, Rsvp>(
-        "SELECT * FROM rsvps WHERE event_id = ? AND edit_token_hash = ?",
-    )
-    .bind(event.id)
-    .bind(edit_token_hash)
-    .fetch_optional(&mut *tx)
-    .await?;
+    let existing =
+        sqlx::query_as::<_, Rsvp>("SELECT * FROM rsvps WHERE event_id = ? AND edit_token_hash = ?")
+            .bind(event.id)
+            .bind(edit_token_hash)
+            .fetch_optional(&mut *tx)
+            .await?;
 
     let final_status = if requested_status == "going" {
         if existing
@@ -591,11 +593,7 @@ pub async fn upsert_rsvp(
     Ok(rsvp)
 }
 
-pub async fn delete_rsvp(
-    pool: &SqlitePool,
-    event_id: i64,
-    rsvp_id: i64,
-) -> Result<(), AppError> {
+pub async fn delete_rsvp(pool: &SqlitePool, event_id: i64, rsvp_id: i64) -> Result<(), AppError> {
     sqlx::query("DELETE FROM rsvps WHERE id = ? AND event_id = ?")
         .bind(rsvp_id)
         .bind(event_id)
@@ -604,11 +602,7 @@ pub async fn delete_rsvp(
     Ok(())
 }
 
-pub async fn promote_rsvp(
-    pool: &SqlitePool,
-    event_id: i64,
-    rsvp_id: i64,
-) -> Result<(), AppError> {
+pub async fn promote_rsvp(pool: &SqlitePool, event_id: i64, rsvp_id: i64) -> Result<(), AppError> {
     let now = now_iso();
     let result = sqlx::query(
         r#"
@@ -630,8 +624,10 @@ pub async fn promote_rsvp(
 }
 
 pub fn summarize_rsvps(rsvps: &[Rsvp]) -> RsvpSummary {
-    let mut summary = RsvpSummary::default();
-    summary.total_responses = rsvps.len() as i64;
+    let mut summary = RsvpSummary {
+        total_responses: rsvps.len() as i64,
+        ..Default::default()
+    };
 
     for r in rsvps {
         match r.status.as_str() {
@@ -759,14 +755,13 @@ pub async fn claim_item(
     let mut tx = pool.begin().await?;
     let qty = quantity.clamp(1, 999);
 
-    let item = sqlx::query_as::<_, BringItem>(
-        "SELECT * FROM bring_items WHERE id = ? AND event_id = ?",
-    )
-    .bind(item_id)
-    .bind(event_id)
-    .fetch_optional(&mut *tx)
-    .await?
-    .ok_or_else(|| AppError::NotFound("Item not found.".to_string()))?;
+    let item =
+        sqlx::query_as::<_, BringItem>("SELECT * FROM bring_items WHERE id = ? AND event_id = ?")
+            .bind(item_id)
+            .bind(event_id)
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Item not found.".to_string()))?;
 
     let other_claimed: i64 = sqlx::query_scalar(
         r#"

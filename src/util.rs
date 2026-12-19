@@ -3,7 +3,9 @@ use argon2::{
     Argon2,
 };
 use axum::http::{header, HeaderMap};
-use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveDateTime, SecondsFormat, Timelike, Utc};
+use chrono::{
+    DateTime, Datelike, Duration, NaiveDate, NaiveDateTime, SecondsFormat, Timelike, Utc,
+};
 use qrcode::{render::svg, QrCode};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
@@ -256,7 +258,9 @@ pub fn parse_slot_lines(raw: &str) -> Vec<(String, Option<String>, String)> {
             [first] => {
                 if let Some((start_str, end_opt)) = split_date_range(first) {
                     let start = sanitize_text(&start_str, 64);
-                    let end = end_opt.map(|e| sanitize_text(&e, 64)).filter(|e| !e.is_empty());
+                    let end = end_opt
+                        .map(|e| sanitize_text(&e, 64))
+                        .filter(|e| !e.is_empty());
                     if !start.is_empty() {
                         results.push((start, end, String::new()));
                     }
@@ -284,7 +288,11 @@ pub fn parse_slot_lines(raw: &str) -> Vec<(String, Option<String>, String)> {
                     None
                 } else {
                     let e = sanitize_text(second, 64);
-                    if e.is_empty() { None } else { Some(e) }
+                    if e.is_empty() {
+                        None
+                    } else {
+                        Some(e)
+                    }
                 };
                 let label = sanitize_text(&rest.join(" | "), 120);
                 results.push((start, end, label));
@@ -354,7 +362,7 @@ pub fn parse_item_lines(raw: &str) -> Vec<(String, i64)> {
 }
 
 fn parse_leading_qty(line: &str) -> Option<(i64, &str)> {
-    let sep_idx = line.find(|c: char| c == 'x' || c == 'X' || c == '×')?;
+    let sep_idx = line.find(['x', 'X', '×'])?;
     let qty_str = line[..sep_idx].trim();
     if qty_str.is_empty() || !qty_str.chars().all(|c| c.is_ascii_digit()) {
         return None;
@@ -392,8 +400,7 @@ fn escape_ics_text(input: &str) -> String {
         .replace(';', "\\;")
         .replace(',', "\\,")
         .replace("\r\n", "\\n")
-        .replace('\n', "\\n")
-        .replace('\r', "\\n")
+        .replace(['\n', '\r'], "\\n")
 }
 
 pub fn build_ics(event: &Event, base_url: &str) -> String {
@@ -436,7 +443,10 @@ pub fn build_ics(event: &Event, base_url: &str) -> String {
                     .and_then(|e| parse_naive_dt(e).map(|(d, _)| d.date()))
                     .filter(|&d| d > start_date)
                     .unwrap_or_else(|| start_date + Duration::days(1));
-                lines.push(format!("DTSTART;VALUE=DATE:{}", start_date.format("%Y%m%d")));
+                lines.push(format!(
+                    "DTSTART;VALUE=DATE:{}",
+                    start_date.format("%Y%m%d")
+                ));
                 lines.push(format!("DTEND;VALUE=DATE:{}", end_date.format("%Y%m%d")));
             }
         }
@@ -447,10 +457,16 @@ pub fn build_ics(event: &Event, base_url: &str) -> String {
         desc_parts.push(event.description.trim().to_string());
     }
     desc_parts.push(format!("Event page: {event_url}"));
-    lines.push(format!("DESCRIPTION:{}", escape_ics_text(&desc_parts.join("\n\n"))));
+    lines.push(format!(
+        "DESCRIPTION:{}",
+        escape_ics_text(&desc_parts.join("\n\n"))
+    ));
 
     if !event.location.trim().is_empty() {
-        lines.push(format!("LOCATION:{}", escape_ics_text(event.location.trim())));
+        lines.push(format!(
+            "LOCATION:{}",
+            escape_ics_text(event.location.trim())
+        ));
     }
 
     lines.push(format!("URL:{}", escape_ics_text(&event_url)));
@@ -533,9 +549,8 @@ pub fn build_cookie(
     max_age_secs: i64,
     secure: bool,
 ) -> String {
-    let mut cookie = format!(
-        "{name}={value}; Path={path}; Max-Age={max_age_secs}; HttpOnly; SameSite=Lax"
-    );
+    let mut cookie =
+        format!("{name}={value}; Path={path}; Max-Age={max_age_secs}; HttpOnly; SameSite=Lax");
     if secure {
         cookie.push_str("; Secure");
     }

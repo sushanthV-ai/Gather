@@ -15,8 +15,8 @@ use crate::{
     models::UpsertRsvpInput,
     routes::{
         event_cookie_path, flash_from_code, guest_cookie_name, has_passcode_access,
-        is_host_verified, is_secure_cookie, load_event_or_404, pass_cookie_name,
-        pass_cookie_value, redirect_to, redirect_with_cookies, ONE_YEAR_SECS, THIRTY_DAYS_SECS,
+        is_host_verified, is_secure_cookie, load_event_or_404, pass_cookie_name, pass_cookie_value,
+        redirect_to, redirect_with_cookies, ONE_YEAR_SECS, THIRTY_DAYS_SECS,
     },
     state::AppState,
     util,
@@ -70,8 +70,8 @@ fn ensure_guest_token(
     slug: &str,
     secure: bool,
 ) -> (String, String, Option<String>) {
-    if let Some(existing) = util::parse_cookie(headers, &guest_cookie_name(slug))
-        .filter(|t| !t.trim().is_empty())
+    if let Some(existing) =
+        util::parse_cookie(headers, &guest_cookie_name(slug)).filter(|t| !t.trim().is_empty())
     {
         let hash = util::hash_token(&existing);
         (existing, hash, None)
@@ -140,8 +140,8 @@ pub async fn view_event(
         .or_else(|| my_rsvp.as_ref().map(|r| r.name.clone()))
         .unwrap_or_default();
 
-    let items = db::list_bring_items_with_claims(&state.pool, event.id, viewer_hash.as_deref())
-        .await?;
+    let items =
+        db::list_bring_items_with_claims(&state.pool, event.id, viewer_hash.as_deref()).await?;
     let updates = db::list_event_updates(&state.pool, event.id).await?;
 
     let display_starts_at = event
@@ -273,7 +273,10 @@ pub async fn submit_rsvp(
     }
 
     if event.status == "closed" {
-        return Ok(redirect_to(&format!("/e/{}?msg=event_closed#rsvp", event.slug)));
+        return Ok(redirect_to(&format!(
+            "/e/{}?msg=event_closed#rsvp",
+            event.slug
+        )));
     }
     if util::is_deadline_passed(event.rsvp_deadline.as_deref()) {
         return Ok(redirect_to(&format!(
@@ -371,7 +374,10 @@ pub async fn open_rsvp_edit_link(
         secure,
     );
 
-    redirect_with_cookies(&format!("/e/{}?msg=rsvp_loaded#rsvp", event.slug), vec![cookie])
+    redirect_with_cookies(
+        &format!("/e/{}?msg=rsvp_loaded#rsvp", event.slug),
+        vec![cookie],
+    )
 }
 
 pub async fn submit_poll(
@@ -386,7 +392,10 @@ pub async fn submit_poll(
     }
 
     if event.status == "closed" {
-        return Ok(redirect_to(&format!("/e/{}?msg=event_closed#poll", event.slug)));
+        return Ok(redirect_to(&format!(
+            "/e/{}?msg=event_closed#poll",
+            event.slug
+        )));
     }
 
     let voter_name = fields
@@ -413,7 +422,10 @@ pub async fn submit_poll(
     }
 
     if choices.is_empty() {
-        return Ok(redirect_to(&format!("/e/{}?msg=poll_empty#poll", event.slug)));
+        return Ok(redirect_to(&format!(
+            "/e/{}?msg=poll_empty#poll",
+            event.slug
+        )));
     }
 
     let secure = is_secure_cookie(&state.config.base_url);
@@ -594,7 +606,10 @@ pub async fn calendar_ics(
 
     Ok((
         [
-            (header::CONTENT_TYPE, "text/calendar; charset=utf-8".to_string()),
+            (
+                header::CONTENT_TYPE,
+                "text/calendar; charset=utf-8".to_string(),
+            ),
             (header::CONTENT_DISPOSITION, disposition),
             (header::CACHE_CONTROL, "no-store".to_string()),
         ],

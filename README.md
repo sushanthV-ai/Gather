@@ -4,6 +4,7 @@
 
 Create an invite link in seconds. Let guests vote on dates, RSVP without creating an account, claim items to bring, and download a calendar invite or scan a QR code. Zero trackers, zero external CDNs, zero bloated stacks.
 
+[![CI](https://github.com/sushanthV-ai/Gather/actions/workflows/ci.yml/badge.svg)](https://github.com/sushanthV-ai/Gather/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-c25536.svg)
 ![Built with Rust](https://img.shields.io/badge/built%20with-Rust%20%2B%20Axum-2d6a4f.svg)
 ![Database: SQLite](https://img.shields.io/badge/database-SQLite%20WAL-2c5cc5.svg)
@@ -14,8 +15,13 @@ Create an invite link in seconds. Let guests vote on dates, RSVP without creatin
 
 ## Screenshots
 
-<!-- Add screenshot here -->
-> _Screenshot placeholder:_ After your first run, capture the event invite page, date poll matrix, and host dashboard and save them under `docs/screenshots/` (e.g., `docs/screenshots/event.png`), then embed them here.
+| Landing Page | Guest Invite & Capacity Bar |
+| --- | --- |
+| ![Gather landing page](docs/screenshots/home.png) | ![Gather event invite page](docs/screenshots/event.png) |
+
+| Date Poll Matrix | Host Dashboard & QR Share |
+| --- | --- |
+| ![Gather date poll matrix](docs/screenshots/poll.png) | ![Gather host dashboard](docs/screenshots/host.png) |
 
 ---
 
@@ -25,14 +31,14 @@ Most self-hosted event and scheduling tools ship a web server, Node/PHP/Elixir r
 
 | Tool | Primary Focus | Typical Stack | Approx. RAM Footprint* | Accounts Required? |
 | --- | --- | --- | --- | --- |
-| **Gather** | RSVPs, date polls & bring-lists | Single Rust binary + SQLite | **~10–25 MB** | No (zero accounts) |
+| **Gather** | RSVPs, date polls & bring-lists | Single Rust binary (`5.3 MB`) + SQLite | **~7.3 MiB idle** _(measured RSS)_ | No (zero accounts) |
 | **Cal.com** | 1:1 booking & calendar routing | Next.js + PostgreSQL + Redis | ~1.5–3+ GB | Host (and integrations) |
 | **Mobilizon** | Federated community events | Elixir/Phoenix + PostgreSQL | ~500 MB–1 GB | Host |
 | **Hi.events** | Ticketing & conferences | Laravel + React + PostgreSQL + Redis | ~600 MB–1.5 GB | Host |
 | **Rallly** | Group date polling | Next.js + PostgreSQL | ~400–800 MB | Host (optional guest) |
 | **Framadate** | Simple date/text polls | PHP + MariaDB/PostgreSQL | ~200–450 MB | No |
 
-_*Figures are approximate idle Docker stack footprints (including required databases/caches) and vary by configuration, traffic, and architecture._
+_*Gather's idle RSS (`7,520 KB`) and binary size (`5.3 MB`) were measured on a Linux x86_64 release build. Other tools' figures are approximate idle Docker stack footprints (including required databases/caches) and vary by configuration, traffic, and architecture._
 
 ---
 
@@ -72,7 +78,11 @@ docker run -d \
   gather
 ```
 
-### 3. Build from Source
+### 3. GitHub Codespaces (Zero Local Install)
+
+Click **Code → Codespaces → Create codespace on main** on GitHub. Rust and port `3000` forwarding are preconfigured via `.devcontainer/devcontainer.json` — just run `cargo run`.
+
+### 4. Build from Source
 
 Requires Rust (stable, edition 2021).
 
@@ -206,12 +216,7 @@ cargo test
 
 ## Contributing
 
-Contributions, bug reports, and ideas are welcome!
-
-1. Fork the repository and create a feature branch.
-2. Keep changes focused and maintain zero external CDN/tracker guarantees.
-3. Run `cargo test` and `cargo clippy` before opening a pull request.
-4. Include a clear description of the change (and screenshots for UI tweaks).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, project layout, and PR checks.
 
 ---
 

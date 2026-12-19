@@ -91,7 +91,10 @@ pub async fn app_js() -> impl IntoResponse {
     )
 }
 
-pub async fn index(State(state): State<AppState>, headers: HeaderMap) -> Result<Html<String>, AppError> {
+pub async fn index(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Html<String>, AppError> {
     let slugs = parse_recent_slugs(&headers);
     let mut recent_events = Vec::new();
     for slug in slugs {

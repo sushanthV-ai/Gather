@@ -39,7 +39,9 @@ fn base_event_input(mode: &str, headcount_cap: Option<i64>) -> CreateEventInput 
 
 #[tokio::test]
 async fn create_fetch_update_and_health_check_event() {
-    let pool = init_pool("sqlite::memory:").await.expect("init_pool failed");
+    let pool = init_pool("sqlite::memory:")
+        .await
+        .expect("init_pool failed");
     health_check(&pool).await.expect("health_check failed");
 
     let created = create_event(
@@ -103,7 +105,9 @@ async fn create_fetch_update_and_health_check_event() {
 
 #[tokio::test]
 async fn rsvp_upsert_edit_cap_waitlist_promote_and_delete() {
-    let pool = init_pool("sqlite::memory:").await.expect("init_pool failed");
+    let pool = init_pool("sqlite::memory:")
+        .await
+        .expect("init_pool failed");
     let event = create_event(
         &pool,
         &base_event_input("fixed", Some(3)),
@@ -218,7 +222,9 @@ async fn rsvp_upsert_edit_cap_waitlist_promote_and_delete() {
 
 #[tokio::test]
 async fn date_poll_votes_matrix_winner_and_lock_transition() {
-    let pool = init_pool("sqlite::memory:").await.expect("init_pool failed");
+    let pool = init_pool("sqlite::memory:")
+        .await
+        .expect("init_pool failed");
     let event = create_event(
         &pool,
         &base_event_input("poll", None),
@@ -267,7 +273,10 @@ async fn date_poll_votes_matrix_winner_and_lock_transition() {
         event.id,
         "voter_b",
         "Blake",
-        &[(slot1.id, "maybe".to_string()), (slot2.id, "yes".to_string())],
+        &[
+            (slot1.id, "maybe".to_string()),
+            (slot2.id, "yes".to_string()),
+        ],
     )
     .await
     .unwrap();
@@ -299,7 +308,10 @@ async fn date_poll_votes_matrix_winner_and_lock_transition() {
 
     assert_eq!(voter_rows.len(), 2);
     assert_eq!(voter_rows[0].voter_name, "Alex K");
-    assert_eq!(voter_rows[0].choices, vec!["no".to_string(), "yes".to_string()]);
+    assert_eq!(
+        voter_rows[0].choices,
+        vec!["no".to_string(), "yes".to_string()]
+    );
 
     // Lock winning slot -> transitions event to fixed mode
     let locked = lock_poll_slot(&pool, event.id, slot2.id)
@@ -312,16 +324,15 @@ async fn date_poll_votes_matrix_winner_and_lock_transition() {
         .unwrap()
         .unwrap();
     assert_eq!(updated_event.mode, "fixed");
-    assert_eq!(
-        updated_event.starts_at.as_deref(),
-        Some("2026-12-27T18:00")
-    );
+    assert_eq!(updated_event.starts_at.as_deref(), Some("2026-12-27T18:00"));
     assert_eq!(updated_event.ends_at.as_deref(), Some("2026-12-27T21:00"));
 }
 
 #[tokio::test]
 async fn bring_items_claim_conflict_unclaim_and_delete() {
-    let pool = init_pool("sqlite::memory:").await.expect("init_pool failed");
+    let pool = init_pool("sqlite::memory:")
+        .await
+        .expect("init_pool failed");
     let event = create_event(
         &pool,
         &base_event_input("fixed", None),
@@ -387,7 +398,9 @@ async fn bring_items_claim_conflict_unclaim_and_delete() {
 
 #[tokio::test]
 async fn event_updates_crud_and_cascading_event_delete() {
-    let pool = init_pool("sqlite::memory:").await.expect("init_pool failed");
+    let pool = init_pool("sqlite::memory:")
+        .await
+        .expect("init_pool failed");
     let event = create_event(
         &pool,
         &base_event_input("poll", None),

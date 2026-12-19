@@ -5,19 +5,9 @@ use axum::{
     http::StatusCode,
     response::{Html, IntoResponse},
 };
-use gather::{
-    config::Config,
-    db,
-    routes,
-    state::AppState,
-    views::ErrorTemplate,
-};
+use gather::{config::Config, db, routes, state::AppState, views::ErrorTemplate};
 use tokio::net::TcpListener;
-use tower_http::{
-    compression::CompressionLayer,
-    limit::RequestBodyLimitLayer,
-    trace::TraceLayer,
-};
+use tower_http::{compression::CompressionLayer, limit::RequestBodyLimitLayer, trace::TraceLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 #[tokio::main]

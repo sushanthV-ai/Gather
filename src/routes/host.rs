@@ -14,8 +14,8 @@ use crate::{
     routes::{
         build_recent_cookie_remove, event_cookie_path, flash_from_code, guest_cookie_name,
         host_cookie_name, is_secure_cookie, load_event_or_404, parse_checkbox, parse_optional_cap,
-        parse_optional_dt, pass_cookie_name, pass_cookie_value, redirect_to,
-        redirect_with_cookies, verified_host_token, ONE_YEAR_SECS, THIRTY_DAYS_SECS,
+        parse_optional_dt, pass_cookie_name, pass_cookie_value, redirect_to, redirect_with_cookies,
+        verified_host_token, ONE_YEAR_SECS, THIRTY_DAYS_SECS,
     },
     state::AppState,
     util,
@@ -104,7 +104,12 @@ pub async fn host_dashboard(
 ) -> Result<Response, AppError> {
     let event = load_event_or_404(&state.pool, &slug).await?;
 
-    if let Some(raw_token) = query.token.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+    if let Some(raw_token) = query
+        .token
+        .as_deref()
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+    {
         if !util::verify_token(raw_token, &event.host_token_hash) {
             return Err(AppError::Unauthorized(
                 "Invalid host link token.".to_string(),
@@ -290,7 +295,14 @@ pub async fn add_slot(
     let ends_at = parse_optional_dt(form.ends_at.as_deref());
     let label = util::sanitize_text(&form.label, 120);
 
-    db::add_poll_slot(&state.pool, event.id, &starts_at, ends_at.as_deref(), &label).await?;
+    db::add_poll_slot(
+        &state.pool,
+        event.id,
+        &starts_at,
+        ends_at.as_deref(),
+        &label,
+    )
+    .await?;
 
     Ok(redirect_to(&format!(
         "/e/{}/host?msg=slot_added",

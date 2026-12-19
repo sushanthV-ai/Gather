@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement while keeping Gather small and zero-account
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the real-world event/RSVP pain point.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work for guests and/or hosts?
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Alignment check
+      options:
+        - label: Works without requiring guest accounts or external CDNs
+        - label: Fits cleanly into a single Rust binary + SQLite

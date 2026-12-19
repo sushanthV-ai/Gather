@@ -98,13 +98,19 @@ fn hash_and_verify_passcode_argon2id() {
     assert!(hash.starts_with("$argon2id$"));
 
     let hash_second = hash_passcode("secret-garden-42").expect("second hash should succeed");
-    assert_ne!(hash, hash_second, "each passcode hash must use a unique salt");
+    assert_ne!(
+        hash, hash_second,
+        "each passcode hash must use a unique salt"
+    );
 
     assert!(verify_passcode("secret-garden-42", &hash));
     assert!(verify_passcode("secret-garden-42", &hash_second));
     assert!(!verify_passcode("wrong-passcode", &hash));
     assert!(!verify_passcode("", &hash));
-    assert!(!verify_passcode("secret-garden-42", "not-a-valid-phc-string"));
+    assert!(!verify_passcode(
+        "secret-garden-42",
+        "not-a-valid-phc-string"
+    ));
 }
 
 #[test]
@@ -179,7 +185,11 @@ fn parse_slot_lines_handles_common_formats() {
     assert_eq!(parsed.len(), 5);
     assert_eq!(
         parsed[0],
-        ("2026-12-26T18:00".to_string(), None, "Sat evening".to_string())
+        (
+            "2026-12-26T18:00".to_string(),
+            None,
+            "Sat evening".to_string()
+        )
     );
     assert_eq!(
         parsed[1],
