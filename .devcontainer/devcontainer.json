@@ -1,0 +1,24 @@
+{
+  "name": "Gather (Rust + SQLite)",
+  "image": "mcr.microsoft.com/devcontainers/rust:1-bookworm",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Gather Web App",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "cargo test",
+  "containerEnv": {
+    "GATHER_BIND": "0.0.0.0:3000",
+    "GATHER_DATABASE_URL": "sqlite://gather.db?mode=rwc"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "tamasfe.even-better-toml"
+      ]
+    }
+  }
+}

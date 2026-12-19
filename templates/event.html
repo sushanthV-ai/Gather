@@ -1,0 +1,510 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} — Gather{% endblock %}
+
+{% block content %}
+<div class="container stack">
+  {% if is_host %}
+    <div class="host-bar no-print">
+      <span>You are viewing this invite as the <strong>host</strong>.</span>
+      <a class="btn btn-sm btn-primary" href="/e/{{ event.slug }}/host">Manage as host &rarr;</a>
+    </div>
+  {% endif %}
+
+  {% if let Some(msg) = flash %}
+    <div class="flash {% if flash_is_error %}flash-error{% endif %}" role="status">
+      <span>{{ msg }}</span>
+    </div>
+  {% endif %}
+
+  <!-- Hero Invitation Card -->
+  <article class="card invite-card">
+    <div class="badge-row">
+      {% if is_closed %}
+        <span class="badge badge-closed">Closed</span>
+      {% else if is_full %}
+        <span class="badge badge-full">Full / Waitlist</span>
+      {% else %}
+        <span class="badge badge-open">Open</span>
+      {% endif %}
+
+      {% if event.mode.as_str() == "poll" && !poll_slots.is_empty() %}
+        <span class="badge badge-poll">Date Poll</span>
+      {% endif %}
+
+      {% if event.passcode_hash.is_some() %}
+        <span class="badge badge-neutral">Passcode protected</span>
+      {% endif %}
+    </div>
+
+    <h1 class="event-title">{{ event.title }}</h1>
+    {% if !event.host_name.is_empty() %}
+      <p class="event-host">Hosted by {{ event.host_name }}</p>
+    {% endif %}
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"/>
+          <path d="M8 2v4M16 2v4M3 10h18"/>
+        </svg>
+        <div>
+          <span class="meta-label">When</span>
+          {% if !display_starts_at.is_empty() %}
+            <strong>{{ display_starts_at }}</strong>
+            {% if !display_ends_at.is_empty() %}
+              <div class="hint">Ends {{ display_ends_at }}</div>
+            {% endif %}
+          {% else if event.mode.as_str() == "poll" %}
+            <strong>Voting on a date below</strong>
+          {% else %}
+            <span>Date to be announced</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if !event.location.is_empty() || !event.map_url.is_empty() %}
+        <div class="meta-item">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          <div>
+            <span class="meta-label">Where</span>
+            {% if !event.location.is_empty() %}
+              <strong>{{ event.location }}</strong>
+            {% endif %}
+            {% if !event.map_url.is_empty() %}
+              <div><a href="{{ event.map_url }}" target="_blank" rel="noopener noreferrer">Open map &rarr;</a></div>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if !display_deadline.is_empty() %}
+        <div class="meta-item">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          <div>
+            <span class="meta-label">RSVP by</span>
+            <strong>{{ display_deadline }}</strong>
+            {% if deadline_passed %}
+              <div class="hint" style="color:var(--bad);">Deadline has passed</div>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if !event.description.is_empty() %}
+      <p class="event-description">{{ event.description }}</p>
+    {% endif %}
+
+    {% if let Some(cap) = event.headcount_cap %}
+      <div class="cap-box">
+        <div class="row-between">
+          <span style="font-size:0.88rem; font-weight:600;">
+            {{ summary.going_people }} / {{ cap }} spots filled
+          </span>
+          {% if is_full %}
+            <span class="badge badge-waitlist">
+              {% if summary.waitlist_people > 0 %}
+                {{ summary.waitlist_people }} on waitlist
+              {% else %}
+                Waitlist active
+              {% endif %}
+            </span>
+          {% else %}
+            <span class="hint">{{ cap_percent }}% full</span>
+          {% endif %}
+        </div>
+        <div class="cap-track" role="progressbar" aria-valuenow="{{ cap_percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="cap-fill {% if is_full %}is-full{% endif %}" style="width: {{ cap_percent }}%;"></div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="invite-actions no-print">
+      {% if !is_closed && !deadline_passed %}
+        <a class="btn btn-primary" href="#rsvp">RSVP Now</a>
+      {% endif %}
+      {% if has_calendar %}
+        <a class="btn" href="/e/{{ event.slug }}/calendar.ics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Add to Calendar (.ics)
+        </a>
+      {% endif %}
+      <button class="btn" type="button" data-copy-text="{{ guest_url }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copy Invite Link
+      </button>
+    </div>
+
+    <details class="qr-details">
+      <summary class="btn btn-ghost btn-sm no-print" style="padding-left:4px;">Show QR Code for sharing / printing</summary>
+      <div class="qr-frame">
+        <img src="/e/{{ event.slug }}/qr.svg" alt="QR code for {{ event.title }}" loading="lazy">
+        <span>Scan to open invite</span>
+      </div>
+    </details>
+  </article>
+
+  <!-- Host Announcements -->
+  {% if !updates.is_empty() %}
+    <section class="card" aria-labelledby="updates-heading">
+      <div class="section-head">
+        <h2 id="updates-heading">Updates from the host</h2>
+      </div>
+      <div class="stack-sm">
+        {% for u in updates %}
+          <div class="update-item">
+            <p>{{ u.message }}</p>
+            <div class="update-time">{{ u.created_at }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Date Poll Section -->
+  {% if !poll_slots.is_empty() %}
+    <section class="card" id="poll" aria-labelledby="poll-heading">
+      <div class="section-head">
+        <h2 id="poll-heading">Date Poll</h2>
+        <span class="section-sub">{{ poll_rows.len() }} voter(s)</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="poll-table">
+          <thead>
+            <tr>
+              <th>Guest</th>
+              {% for s in poll_slots %}
+                <th class="poll-slot-head {% if s.is_winner %}is-winner{% endif %}">
+                  <strong>{{ s.display_starts_at }}</strong>
+                  {% if !s.slot.label.is_empty() %}
+                    <div class="hint">{{ s.slot.label }}</div>
+                  {% endif %}
+                  <div class="badge-row" style="justify-content:center; margin-top:6px;">
+                    {% if s.slot.is_locked %}
+                      <span class="badge badge-open">Locked</span>
+                    {% else if s.is_winner %}
+                      <span class="badge badge-open">Leading</span>
+                    {% endif %}
+                  </div>
+                </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in poll_rows %}
+              <tr class="{% if row.is_me %}poll-row-me{% endif %}">
+                <td>
+                  <strong>{{ row.voter_name }}</strong>
+                  {% if row.is_me %}<span class="badge badge-accent" style="margin-left:4px;">You</span>{% endif %}
+                </td>
+                {% for c in row.choices %}
+                  <td class="poll-cell">
+                    {% if c.as_str() == "yes" %}
+                      <span class="poll-vote-chip poll-yes">Yes</span>
+                    {% else if c.as_str() == "maybe" %}
+                      <span class="poll-vote-chip poll-maybe">Maybe</span>
+                    {% else if c.as_str() == "no" %}
+                      <span class="poll-vote-chip poll-no">No</span>
+                    {% else %}
+                      <span class="poll-empty">&mdash;</span>
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+            <tr>
+              <td><strong>Totals</strong></td>
+              {% for s in poll_slots %}
+                <td class="poll-cell">
+                  <div class="hint">
+                    <strong style="color:var(--ok);">{{ s.yes_count }}</strong> yes &middot;
+                    <strong style="color:var(--warn);">{{ s.maybe_count }}</strong> maybe &middot;
+                    <span>{{ s.no_count }}</span> no
+                  </div>
+                </td>
+              {% endfor %}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {% if !is_closed %}
+        <form class="stack-sm mt-md no-print" method="post" action="/e/{{ event.slug }}/poll">
+          <div class="field" style="max-width:320px;">
+            <label for="voter_name">Your name *</label>
+            <input id="voter_name" name="voter_name" type="text" required maxlength="80" value="{{ my_voter_name }}" placeholder="e.g. Jordan">
+          </div>
+
+          <div class="poll-vote-list">
+            {% for s in poll_slots %}
+              <div class="poll-vote-item">
+                <div>
+                  <strong>{{ s.display_starts_at }}</strong>
+                  {% if !s.slot.label.is_empty() %}
+                    <span class="hint"> &middot; {{ s.slot.label }}</span>
+                  {% endif %}
+                </div>
+                <div class="poll-radios" role="radiogroup" aria-label="Availability for {{ s.display_starts_at }}">
+                  <label class="pr-yes">
+                    <input type="radio" name="slot_{{ s.slot.id }}" value="yes">
+                    <span>Yes</span>
+                  </label>
+                  <label class="pr-maybe">
+                    <input type="radio" name="slot_{{ s.slot.id }}" value="maybe">
+                    <span>Maybe</span>
+                  </label>
+                  <label class="pr-no">
+                    <input type="radio" name="slot_{{ s.slot.id }}" value="no">
+                    <span>No</span>
+                  </label>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div>
+            <button class="btn btn-primary" type="submit">Save My Votes</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <!-- RSVP Section -->
+  <section class="card" id="rsvp" aria-labelledby="rsvp-heading">
+    <div class="section-head">
+      <h2 id="rsvp-heading">RSVP</h2>
+      <span class="section-sub">{{ summary.total_responses }} response(s)</span>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-pill is-going">
+        <strong>{{ summary.going_people }}</strong>
+        <span>Going</span>
+      </div>
+      <div class="stat-pill is-maybe">
+        <strong>{{ summary.maybe_responses }}</strong>
+        <span>Maybe</span>
+      </div>
+      <div class="stat-pill is-waitlist">
+        <strong>{{ summary.waitlist_people }}</strong>
+        <span>Waitlist</span>
+      </div>
+      <div class="stat-pill is-no">
+        <strong>{{ summary.no_responses }}</strong>
+        <span>Can&rsquo;t make it</span>
+      </div>
+    </div>
+
+    {% if is_closed %}
+      <div class="flash flash-info">
+        <span>This event is closed and no longer accepting new RSVPs.</span>
+      </div>
+    {% else if deadline_passed %}
+      <div class="flash flash-info">
+        <span>The RSVP deadline has passed. Contact the host if you need to change your response.</span>
+      </div>
+    {% else %}
+      {% if is_full %}
+        <div class="flash flash-info" style="margin-bottom:16px;">
+          <span>This event is currently at capacity. If you reply <strong>Going</strong>, you&rsquo;ll be added to the <strong>Waitlist</strong> and the host can promote you if a spot opens.</span>
+        </div>
+      {% endif %}
+
+      <form class="stack-sm no-print" method="post" action="/e/{{ event.slug }}/rsvp">
+        <div class="field">
+          <span class="field-label">Your response *</span>
+          <div class="choice-grid">
+            <label class="choice-pill choice-pill-going">
+              <input type="radio" name="status" value="going" {% if let Some(r) = my_rsvp %}{% if r.status.as_str() == "going" || r.status.as_str() == "waitlist" %}checked{% endif %}{% else %}checked{% endif %}>
+              <span class="choice-pill-ui">Going</span>
+            </label>
+            <label class="choice-pill choice-pill-maybe">
+              <input type="radio" name="status" value="maybe" {% if let Some(r) = my_rsvp %}{% if r.status.as_str() == "maybe" %}checked{% endif %}{% endif %}>
+              <span class="choice-pill-ui">Maybe</span>
+            </label>
+            <label class="choice-pill choice-pill-no">
+              <input type="radio" name="status" value="no" {% if let Some(r) = my_rsvp %}{% if r.status.as_str() == "no" %}checked{% endif %}{% endif %}>
+              <span class="choice-pill-ui">Can&rsquo;t go</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="rsvp-name">Your name *</label>
+            <input id="rsvp-name" name="name" type="text" required maxlength="80" value="{% if let Some(r) = my_rsvp %}{{ r.name }}{% endif %}" placeholder="e.g. Alex">
+          </div>
+
+          <div class="field">
+            <label for="extra_guests">Extra guests (+1s)</label>
+            <input id="extra_guests" name="extra_guests" type="number" min="0" max="10" value="{% if let Some(r) = my_rsvp %}{% if r.guest_count > 1 %}{{ r.guest_count - 1 }}{% else %}0{% endif %}{% else %}0{% endif %}">
+            <span class="hint">0 = just you, 1 = you + one guest, etc.</span>
+          </div>
+
+          <div class="field field-full">
+            <label for="rsvp-note">Note <span class="hint">(optional — dietary needs, ETA, message)</span></label>
+            <input id="rsvp-note" name="note" type="text" maxlength="240" value="{% if let Some(r) = my_rsvp %}{{ r.note }}{% endif %}" placeholder="e.g. Arriving around 7pm, vegetarian!">
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-primary" type="submit">
+            {% if my_rsvp.is_some() %}Update RSVP{% else %}Submit RSVP{% endif %}
+          </button>
+          {% if let Some(r) = my_rsvp %}
+            {% if r.status.as_str() == "waitlist" %}
+              <span class="badge badge-waitlist">You are currently on the waitlist</span>
+            {% else %}
+              <span class="badge badge-neutral">Current reply: {{ r.status }}</span>
+            {% endif %}
+          {% endif %}
+        </div>
+      </form>
+    {% endif %}
+
+    {% if let Some(edit_url) = my_edit_url %}
+      <div class="cap-box mt-md no-print">
+        <label for="my-edit-url" class="hint" style="font-weight:600; display:block; margin-bottom:6px;">
+          Your private edit link (save to change your RSVP from another device)
+        </label>
+        <div class="copy-box">
+          <input id="my-edit-url" type="text" readonly value="{{ edit_url }}">
+          <button class="btn btn-sm" type="button" data-copy="#my-edit-url">Copy</button>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Bring / Sign-Up List -->
+  {% if !items.is_empty() || event.allow_guest_items %}
+    <section class="card" id="bring" aria-labelledby="bring-heading">
+      <div class="section-head">
+        <h2 id="bring-heading">Bring / Sign-Up List</h2>
+        <span class="section-sub">{{ items.len() }} item(s)</span>
+      </div>
+
+      {% if !items.is_empty() %}
+        <div class="item-list">
+          {% for iv in items %}
+            <div class="bring-item {% if iv.is_full %}is-complete{% endif %}">
+              <div class="row-between">
+                <div>
+                  <strong>{{ iv.item.name }}</strong>
+                  <span class="hint" style="margin-left:6px;">{{ iv.claimed_qty }} / {{ iv.item.quantity_needed }} claimed</span>
+                </div>
+                {% if iv.is_full %}
+                  <span class="badge badge-open">Covered</span>
+                {% else %}
+                  <span class="badge badge-neutral">{{ iv.remaining_qty }} still needed</span>
+                {% endif %}
+              </div>
+
+              {% if !iv.claims.is_empty() %}
+                <div class="chip-row">
+                  {% for c in iv.claims %}
+                    <span class="chip">{{ c.claimer_name }} (&times;{{ c.quantity }})</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              {% if !is_closed %}
+                <div class="row-between no-print">
+                  {% if !iv.is_full %}
+                    <form class="inline-form" method="post" action="/e/{{ event.slug }}/items/claim">
+                      <input type="hidden" name="item_id" value="{{ iv.item.id }}">
+                      <input name="claimer_name" type="text" required maxlength="80" value="{% if let Some(r) = my_rsvp %}{{ r.name }}{% endif %}" placeholder="Your name" aria-label="Your name">
+                      <input name="quantity" type="number" min="1" max="{{ iv.remaining_qty }}" value="1" aria-label="Quantity">
+                      <button class="btn btn-sm btn-soft" type="submit">I&rsquo;ll bring it</button>
+                    </form>
+                  {% else %}
+                    <span></span>
+                  {% endif %}
+
+                  {% if iv.my_claim_qty > 0 %}
+                    <form method="post" action="/e/{{ event.slug }}/items/{{ iv.item.id }}/unclaim">
+                      <button class="btn btn-sm btn-ghost" type="submit">Unclaim my {{ iv.my_claim_qty }}</button>
+                    </form>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted">No items listed yet. Add something you&rsquo;d like to bring below!</p>
+      {% endif %}
+
+      {% if event.allow_guest_items && !is_closed %}
+        <hr class="divider">
+        <form class="stack-xs no-print" method="post" action="/e/{{ event.slug }}/items/add">
+          <label for="new-item-name">Suggest an item to bring</label>
+          <div class="inline-form">
+            <input id="new-item-name" name="name" type="text" required maxlength="100" placeholder="e.g. Sparkling water or brownie tray">
+            <input name="quantity_needed" type="number" min="1" max="50" value="1" aria-label="Quantity needed">
+            <button class="btn btn-sm btn-primary" type="submit">+ Add Item</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <!-- Guest List -->
+  <section class="card" id="guests" aria-labelledby="guests-heading">
+    <div class="section-head">
+      <h2 id="guests-heading">Guest List</h2>
+      <span class="section-sub">{{ summary.going_people }} attending</span>
+    </div>
+
+    {% if event.hide_guest_list %}
+      <p class="text-muted">Guest list is private &mdash; only counts are visible.</p>
+    {% else if rsvps.is_empty() %}
+      <p class="text-muted">No RSVPs yet. Be the first to respond!</p>
+    {% else %}
+      <div class="guest-list">
+        {% for r in rsvps %}
+          <div class="guest-row">
+            <div>
+              <div class="row" style="gap:8px;">
+                <span class="guest-name">{{ r.name }}</span>
+                {% if r.guest_count > 1 %}
+                  <span class="badge badge-neutral">Party of {{ r.guest_count }}</span>
+                {% endif %}
+              </div>
+              {% if !r.note.is_empty() %}
+                <p class="guest-note">&ldquo;{{ r.note }}&rdquo;</p>
+              {% endif %}
+            </div>
+            <div>
+              {% if r.status.as_str() == "going" %}
+                <span class="badge badge-going">Going</span>
+              {% else if r.status.as_str() == "maybe" %}
+                <span class="badge badge-maybe">Maybe</span>
+              {% else if r.status.as_str() == "waitlist" %}
+                <span class="badge badge-waitlist">Waitlist</span>
+              {% else %}
+                <span class="badge badge-no">Can&rsquo;t go</span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

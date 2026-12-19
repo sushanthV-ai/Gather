@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Passcode required — {{ title }} — Gather{% endblock %}
+
+{% block content %}
+<div class="container">
+  <section class="card invite-card auth-card">
+    <div class="badge-row" style="justify-content:center; margin-bottom:12px;">
+      <span class="badge badge-neutral">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        Private Event
+      </span>
+    </div>
+    <h1>{{ title }}</h1>
+    {% if !host_name.is_empty() %}
+      <p class="event-host">Hosted by {{ host_name }}</p>
+    {% endif %}
+    <p class="text-muted">Enter the event passcode to view details, vote, and RSVP.</p>
+
+    {% if let Some(err) = error %}
+      <div class="flash flash-error mt-md" role="alert" style="text-align:left;">
+        <span>{{ err }}</span>
+      </div>
+    {% endif %}
+
+    <form class="stack-sm mt-md" method="post" action="/e/{{ slug }}/unlock">
+      <div class="field">
+        <label for="passcode">Passcode</label>
+        <input id="passcode" name="passcode" type="password" required autocomplete="off" autofocus placeholder="Enter passcode">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Unlock Event</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

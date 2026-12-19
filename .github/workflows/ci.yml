@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test-and-lint:
+    name: Test & Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run unit & database tests
+        run: cargo test
+
+      - name: Run clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t gather:ci .
+
+      - name: Smoke test container healthz
+        run: |
+          docker run -d --name gather-smoke -p 3000:3000 gather:ci
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/healthz; then
+              echo ""
+              echo "Healthcheck passed!"
+              docker logs gather-smoke
+              docker rm -f gather-smoke
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs gather-smoke
+          docker rm -f gather-smoke
+          exit 1

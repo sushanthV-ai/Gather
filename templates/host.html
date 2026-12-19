@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+
+{% block title %}Host Dashboard — {{ event.title }} — Gather{% endblock %}
+
+{% block content %}
+<div class="container container-wide stack">
+  <div class="row-between">
+    <div>
+      <span class="eyebrow" style="margin-bottom:4px;">Host Dashboard</span>
+      <h1 style="font-size:2rem;">{{ event.title }}</h1>
+      <div class="badge-row mt-sm">
+        {% if event.status.as_str() == "closed" %}
+          <span class="badge badge-closed">Closed</span>
+        {% else %}
+          <span class="badge badge-open">Open</span>
+        {% endif %}
+        {% if !display_starts_at.is_empty() %}
+          <span class="hint">{{ display_starts_at }}{% if !display_ends_at.is_empty() %} &ndash; {{ display_ends_at }}{% endif %}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="row no-print">
+      <a class="btn" href="/e/{{ event.slug }}">View guest page &rarr;</a>
+      <a class="btn btn-soft" href="/e/{{ event.slug }}/host/export.csv">Export CSV &rarr;</a>
+    </div>
+  </div>
+
+  {% if let Some(msg) = flash %}
+    <div class="flash {% if flash_is_error %}flash-error{% endif %}" role="status">
+      <span>{{ msg }}</span>
+    </div>
+  {% endif %}
+
+  <!-- Quick KPI Row -->
+  <section class="stat-grid" style="margin-bottom:0;" aria-label="RSVP summary">
+    <div class="stat-pill is-going">
+      <strong>{{ summary.going_people }}</strong>
+      <span>Going people ({{ summary.going_responses }} replies)</span>
+    </div>
+    <div class="stat-pill is-maybe">
+      <strong>{{ summary.maybe_responses }}</strong>
+      <span>Maybe</span>
+    </div>
+    <div class="stat-pill is-waitlist">
+      <strong>{{ summary.waitlist_people }}</strong>
+      <span>Waitlist ({{ summary.waitlist_responses }} replies)</span>
+    </div>
+    <div class="stat-pill is-no">
+      <strong>{{ summary.no_responses }}</strong>
+      <span>Declined</span>
+    </div>
+  </section>
+
+  <!-- Share & Secret Host Link Panel -->
+  <section class="card">
+    <div class="form-grid" style="align-items:center;">
+      <div class="stack-sm">
+        <div class="field">
+          <label for="guest-url">Guest invite link (share this)</label>
+          <div class="copy-box">
+            <input id="guest-url" type="text" readonly value="{{ guest_url }}">
+            <button class="btn btn-primary btn-sm" type="button" data-copy="#guest-url">Copy</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="host-secret-url">Secret host link (keep private!)</label>
+          <div class="copy-box">
+            <input id="host-secret-url" type="text" readonly value="{{ host_secret_url }}">
+            <button class="btn btn-sm" type="button" data-copy="#host-secret-url">Copy</button>
+          </div>
+          <span class="hint">Bookmark this link to manage the event from any device &mdash; no password or account needed.</span>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:center;">
+        <div class="qr-frame">
+          <img src="/e/{{ event.slug }}/qr.svg" alt="QR code for guest invite link" style="width:152px; height:152px;">
+          <span>Guest invite QR</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guest Management -->
+  <section class="card">
+    <div class="section-head">
+      <h2>Guests ({{ summary.total_responses }})</h2>
+      <a class="btn btn-sm" href="/e/{{ event.slug }}/host/export.csv">Download CSV</a>
+    </div>
+
+    {% if rsvps.is_empty() %}
+      <p class="text-muted">No RSVPs yet.</p>
+    {% else %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Party</th>
+              <th>Note</th>
+              <th>Updated</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rsvps %}
+              <tr>
+                <td><strong>{{ r.name }}</strong></td>
+                <td>
+                  {% if r.status.as_str() == "going" %}
+                    <span class="badge badge-going">Going</span>
+                  {% else if r.status.as_str() == "maybe" %}
+                    <span class="badge badge-maybe">Maybe</span>
+                  {% else if r.status.as_str() == "waitlist" %}
+                    <span class="badge badge-waitlist">Waitlist</span>
+                  {% else %}
+                    <span class="badge badge-no">Declined</span>
+                  {% endif %}
+                </td>
+                <td>{{ r.guest_count }}</td>
+                <td class="text-muted">{% if !r.note.is_empty() %}{{ r.note }}{% else %}&mdash;{% endif %}</td>
+                <td class="hint">{{ r.updated_at }}</td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <div class="row" style="justify-content:flex-end; gap:6px;">
+                    {% if r.status.as_str() == "waitlist" %}
+                      <form method="post" action="/e/{{ event.slug }}/host/rsvps/{{ r.id }}/promote">
+                        <button class="btn btn-sm btn-soft" type="submit">Promote</button>
+                      </form>
+                    {% endif %}
+                    <form method="post" action="/e/{{ event.slug }}/host/rsvps/{{ r.id }}/delete" data-confirm="Remove this RSVP?">
+                      <button class="btn btn-sm btn-danger" type="submit">Remove</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Date Poll Manager -->
+  <section class="card">
+    <div class="section-head">
+      <h2>Date Poll Slots</h2>
+      <span class="section-sub">{{ poll_rows.len() }} voter(s)</span>
+    </div>
+
+    {% if !poll_slots.is_empty() %}
+      <div class="table-wrap" style="margin-bottom:16px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date / Time</th>
+              <th>Label</th>
+              <th>Votes (Y / M / N)</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in poll_slots %}
+              <tr>
+                <td>
+                  <strong>{{ s.display_starts_at }}</strong>
+                  {% if s.slot.is_locked %}
+                    <span class="badge badge-open" style="margin-left:6px;">Locked</span>
+                  {% else if s.is_winner %}
+                    <span class="badge badge-accent" style="margin-left:6px;">Leading</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted">{% if !s.slot.label.is_empty() %}{{ s.slot.label }}{% else %}&mdash;{% endif %}</td>
+                <td>
+                  <strong style="color:var(--ok);">{{ s.yes_count }}</strong> /
+                  <strong style="color:var(--warn);">{{ s.maybe_count }}</strong> /
+                  <span>{{ s.no_count }}</span>
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <div class="row" style="justify-content:flex-end; gap:6px;">
+                    {% if !s.slot.is_locked %}
+                      <form method="post" action="/e/{{ event.slug }}/host/slots/{{ s.slot.id }}/lock">
+                        <button class="btn btn-sm btn-primary" type="submit">Lock Date</button>
+                      </form>
+                    {% endif %}
+                    <form method="post" action="/e/{{ event.slug }}/host/slots/{{ s.slot.id }}/delete" data-confirm="Delete this time slot and its votes?">
+                      <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted" style="margin-bottom:12px;">No poll slots yet. Add candidate dates below to let guests vote.</p>
+    {% endif %}
+
+    <form class="form-grid" method="post" action="/e/{{ event.slug }}/host/slots">
+      <div class="field">
+        <label for="slot-starts">Starts at *</label>
+        <input id="slot-starts" name="starts_at" type="datetime-local" required>
+      </div>
+      <div class="field">
+        <label for="slot-ends">Ends at <span class="hint">(optional)</span></label>
+        <input id="slot-ends" name="ends_at" type="datetime-local">
+      </div>
+      <div class="field field-full">
+        <label for="slot-label">Label <span class="hint">(optional)</span></label>
+        <div class="inline-form">
+          <input id="slot-label" name="label" type="text" maxlength="100" placeholder="e.g. Saturday evening">
+          <button class="btn btn-primary" type="submit">+ Add Slot</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- Bring List Manager -->
+  <section class="card">
+    <div class="section-head">
+      <h2>Bring / Sign-Up List</h2>
+      <span class="section-sub">{{ items.len() }} item(s)</span>
+    </div>
+
+    {% if !items.is_empty() %}
+      <div class="item-list" style="margin-bottom:16px;">
+        {% for iv in items %}
+          <div class="bring-item {% if iv.is_full %}is-complete{% endif %}">
+            <div class="row-between">
+              <div>
+                <strong>{{ iv.item.name }}</strong>
+                <span class="hint" style="margin-left:6px;">{{ iv.claimed_qty }} / {{ iv.item.quantity_needed }} claimed</span>
+              </div>
+              <form method="post" action="/e/{{ event.slug }}/host/items/{{ iv.item.id }}/delete" data-confirm="Delete this item?">
+                <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+              </form>
+            </div>
+            {% if !iv.claims.is_empty() %}
+              <div class="chip-row">
+                {% for c in iv.claims %}
+                  <span class="chip">{{ c.claimer_name }} (&times;{{ c.quantity }})</span>
+                {% endfor %}
+              </div>
+            {% else %}
+              <span class="hint">Unclaimed so far</span>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-muted" style="margin-bottom:12px;">No bring-list items yet.</p>
+    {% endif %}
+
+    <form class="inline-form" method="post" action="/e/{{ event.slug }}/host/items">
+      <input name="name" type="text" required maxlength="100" placeholder="Item name (e.g. Ice bags)" aria-label="Item name">
+      <input name="quantity_needed" type="number" min="1" max="50" value="1" aria-label="Quantity needed">
+      <button class="btn btn-primary" type="submit">+ Add Item</button>
+    </form>
+  </section>
+
+  <!-- Host Announcements Manager -->
+  <section class="card">
+    <div class="section-head">
+      <h2>Announcements</h2>
+      <span class="section-sub">Shown at the top of the guest page</span>
+    </div>
+
+    <form class="stack-xs" method="post" action="/e/{{ event.slug }}/host/updates" style="margin-bottom:16px;">
+      <label for="update-msg" class="sr-only">Announcement message</label>
+      <textarea id="update-msg" name="message" required maxlength="1000" rows="2" placeholder="e.g. Rain check! Moving indoors to Apt 3B."></textarea>
+      <div>
+        <button class="btn btn-primary btn-sm" type="submit">Post Update</button>
+      </div>
+    </form>
+
+    {% if !updates.is_empty() %}
+      <div class="stack-sm">
+        {% for u in updates %}
+          <div class="update-item row-between">
+            <div>
+              <p>{{ u.message }}</p>
+              <div class="update-time">{{ u.created_at }}</div>
+            </div>
+            <form method="post" action="/e/{{ event.slug }}/host/updates/{{ u.id }}/delete">
+              <button class="btn btn-sm btn-ghost" type="submit">Delete</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Event Settings -->
+  <section class="card">
+    <div class="section-head">
+      <h2>Event Settings</h2>
+    </div>
+
+    <form class="stack" method="post" action="/e/{{ event.slug }}/host/update">
+      <div class="form-grid">
+        <div class="field field-full">
+          <label for="set-title">Title *</label>
+          <input id="set-title" name="title" type="text" required maxlength="140" value="{{ event.title }}">
+        </div>
+
+        <div class="field">
+          <label for="set-host">Host name</label>
+          <input id="set-host" name="host_name" type="text" maxlength="80" value="{{ event.host_name }}">
+        </div>
+
+        <div class="field">
+          <label for="set-status">Event status</label>
+          <select id="set-status" name="status">
+            <option value="open" {% if event.status.as_str() == "open" %}selected{% endif %}>Open (accepting RSVPs)</option>
+            <option value="closed" {% if event.status.as_str() == "closed" %}selected{% endif %}>Closed (read-only)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="set-location">Location</label>
+          <input id="set-location" name="location" type="text" maxlength="180" value="{{ event.location }}">
+        </div>
+
+        <div class="field">
+          <label for="set-map">Map URL</label>
+          <input id="set-map" name="map_url" type="url" maxlength="400" value="{{ event.map_url }}">
+        </div>
+
+        <div class="field field-full">
+          <label for="set-desc">Description</label>
+          <textarea id="set-desc" name="description" maxlength="4000">{{ event.description }}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="set-starts">Starts at</label>
+          <input id="set-starts" name="starts_at" type="datetime-local" value="{% if let Some(v) = event.starts_at %}{{ v }}{% endif %}">
+        </div>
+
+        <div class="field">
+          <label for="set-ends">Ends at</label>
+          <input id="set-ends" name="ends_at" type="datetime-local" value="{% if let Some(v) = event.ends_at %}{{ v }}{% endif %}">
+        </div>
+
+        <div class="field">
+          <label for="set-deadline">RSVP deadline</label>
+          <input id="set-deadline" name="rsvp_deadline" type="datetime-local" value="{% if let Some(v) = event.rsvp_deadline %}{{ v }}{% endif %}">
+        </div>
+
+        <div class="field">
+          <label for="set-cap">Headcount cap</label>
+          <input id="set-cap" name="headcount_cap" type="number" min="1" max="5000" value="{% if let Some(v) = event.headcount_cap %}{{ v }}{% endif %}" placeholder="No limit">
+        </div>
+
+        <div class="field field-full">
+          <span class="field-label">Card accent theme</span>
+          <div class="swatch-row">
+            <label class="swatch-option">
+              <input type="radio" name="theme" value="terracotta" data-theme-preview {% if event.theme.as_str() == "terracotta" %}checked{% endif %}>
+              <span class="swatch-ui"><span class="swatch-dot" style="background:#c25536;"></span>Terracotta</span>
+            </label>
+            <label class="swatch-option">
+              <input type="radio" name="theme" value="forest" data-theme-preview {% if event.theme.as_str() == "forest" %}checked{% endif %}>
+              <span class="swatch-ui"><span class="swatch-dot" style="background:#2d6a4f;"></span>Forest</span>
+            </label>
+            <label class="swatch-option">
+              <input type="radio" name="theme" value="cobalt" data-theme-preview {% if event.theme.as_str() == "cobalt" %}checked{% endif %}>
+              <span class="swatch-ui"><span class="swatch-dot" style="background:#2c5cc5;"></span>Cobalt</span>
+            </label>
+            <label class="swatch-option">
+              <input type="radio" name="theme" value="plum" data-theme-preview {% if event.theme.as_str() == "plum" %}checked{% endif %}>
+              <span class="swatch-ui"><span class="swatch-dot" style="background:#7c3f68;"></span>Plum</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="passcode-action">Passcode</label>
+          <select id="passcode-action" name="passcode_action">
+            <option value="keep" selected>Keep current ({% if event.passcode_hash.is_some() %}protected{% else %}none{% endif %})</option>
+            <option value="set">Set / replace passcode</option>
+            <option value="clear">Remove passcode</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="new-passcode">New passcode <span class="hint">(if setting)</span></label>
+          <input id="new-passcode" name="new_passcode" type="password" maxlength="100" autocomplete="new-password" placeholder="Enter new passcode">
+        </div>
+
+        <div class="field field-full">
+          <div class="form-grid">
+            <label class="checkbox-row">
+              <input type="checkbox" name="allow_guest_items" value="1" {% if event.allow_guest_items %}checked{% endif %}>
+              <span>
+                <strong>Allow guests to suggest items</strong>
+                <span>Guests can add new bring-list lines.</span>
+              </span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" name="hide_guest_list" value="1" {% if event.hide_guest_list %}checked{% endif %}>
+              <span>
+                <strong>Hide guest list from guests</strong>
+                <span>Only totals are shown publicly.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <button class="btn btn-primary" type="submit">Save Settings</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Danger Zone -->
+  <section class="card danger-card">
+    <div class="row-between">
+      <div>
+        <h2 style="font-size:1.2rem; color:var(--bad);">Danger Zone</h2>
+        <p class="text-muted mt-sm">Permanently delete this event along with all RSVPs, poll votes, bring-list items, and updates.</p>
+      </div>
+      <form method="post" action="/e/{{ event.slug }}/host/delete" data-confirm="Permanently delete this event and ALL RSVPs, votes, and items? This cannot be undone.">
+        <button class="btn btn-danger" type="submit">Delete Event</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

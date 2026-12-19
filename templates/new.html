@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Create Event — Gather{% endblock %}
+
+{% block content %}
+<div class="container">
+  <section class="card invite-card">
+    <div class="stack-xs" style="margin-bottom:22px;">
+      <span class="eyebrow" style="margin-bottom:2px;">New Invite</span>
+      <h1 style="font-size:2rem;">Create an event</h1>
+      <p class="section-sub">Fill in what you know now — you can edit details, add slots, or lock the date anytime from your private host link.</p>
+    </div>
+
+    {% if let Some(err) = error %}
+      <div class="flash flash-error" style="margin-bottom:18px;" role="alert">
+        <span>{{ err }}</span>
+      </div>
+    {% endif %}
+
+    <form class="stack" method="post" action="/new">
+      <div class="form-grid">
+        <div class="field field-full">
+          <label for="title">Event title *</label>
+          <input id="title" name="title" type="text" required maxlength="140" autofocus placeholder="e.g. Saturday Roof Dinner or Board Game Night">
+        </div>
+
+        <div class="field">
+          <label for="host_name">Your name (host)</label>
+          <input id="host_name" name="host_name" type="text" maxlength="80" placeholder="e.g. Maya">
+        </div>
+
+        <div class="field">
+          <label for="location">Location</label>
+          <input id="location" name="location" type="text" maxlength="180" placeholder="e.g. 42 Cedar Ave, Apt 3B or Park Gazebo">
+        </div>
+
+        <div class="field field-full">
+          <label for="map_url">Map link <span class="hint">(optional https:// URL)</span></label>
+          <input id="map_url" name="map_url" type="url" maxlength="400" placeholder="https://maps.example.com/...">
+        </div>
+
+        <div class="field field-full">
+          <label for="description">Details &amp; notes</label>
+          <textarea id="description" name="description" maxlength="4000" placeholder="What to expect, parking tips, dietary notes, vibe..."></textarea>
+        </div>
+      </div>
+
+      <hr class="divider" style="margin:2px 0;">
+
+      <div class="field">
+        <span class="field-label">Scheduling mode</span>
+        <div class="choice-grid choice-grid-2">
+          <label class="choice-pill">
+            <input type="radio" name="mode" value="fixed" checked>
+            <span class="choice-pill-ui">Fixed Date &amp; Time</span>
+          </label>
+          <label class="choice-pill">
+            <input type="radio" name="mode" value="poll">
+            <span class="choice-pill-ui">Poll Multiple Dates</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="mode-fixed-fields" class="form-grid">
+        <div class="field">
+          <label for="starts_at">Starts at</label>
+          <input id="starts_at" name="starts_at" type="datetime-local">
+        </div>
+
+        <div class="field">
+          <label for="ends_at">Ends at <span class="hint">(optional)</span></label>
+          <input id="ends_at" name="ends_at" type="datetime-local">
+        </div>
+      </div>
+
+      <div id="mode-poll-fields" class="field">
+        <label for="poll_slots_text">Candidate date/time slots</label>
+        <span class="hint">One per line: <code>2026-12-26T18:00 | Sat evening</code> (label is optional)</span>
+        <textarea id="poll_slots_text" name="poll_slots_text" rows="4" placeholder="2026-12-26T18:00 | Sat evening&#10;2026-12-27T13:00 | Sun afternoon"></textarea>
+
+        <div id="slot-builder" class="slot-builder-row helper-hidden" aria-label="Add a time slot helper">
+          <div class="field">
+            <label for="slot-builder-dt" class="hint" style="font-weight:600;">Quick add date/time</label>
+            <input id="slot-builder-dt" type="datetime-local">
+          </div>
+          <div class="field">
+            <label for="slot-builder-label" class="hint" style="font-weight:600;">Label (optional)</label>
+            <input id="slot-builder-label" type="text" placeholder="e.g. Fri dinner">
+          </div>
+          <button id="add-slot-btn" class="btn btn-soft" type="button">+ Add slot</button>
+        </div>
+      </div>
+
+      <hr class="divider" style="margin:2px 0;">
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="rsvp_deadline">RSVP deadline <span class="hint">(optional)</span></label>
+          <input id="rsvp_deadline" name="rsvp_deadline" type="datetime-local">
+        </div>
+
+        <div class="field">
+          <label for="headcount_cap">Headcount cap <span class="hint">(optional — enables waitlist)</span></label>
+          <input id="headcount_cap" name="headcount_cap" type="number" min="1" max="5000" placeholder="e.g. 20">
+        </div>
+
+        <div class="field field-full">
+          <label for="items_text">Bring-list / sign-up items <span class="hint">(optional)</span></label>
+          <span class="hint">One per line: <code>Item name | Quantity</code> (default quantity is 1)</span>
+          <textarea id="items_text" name="items_text" rows="4" placeholder="Drinks | 2&#10;Salad | 1&#10;Paper plates | 1"></textarea>
+        </div>
+
+        <div class="field field-full">
+          <span class="field-label">Card accent theme</span>
+          <div class="swatch-row">
+            <label class="swatch-option">
+              <input type="radio" name="theme" value="terracotta" data-theme-preview {% if theme.as_str() == "terracotta" || (theme.as_str() != "forest" && theme.as_str() != "cobalt" && theme.as_str() != "plum") %}checked{% endif %}>
+              <span class="swatch-ui"><span class="swatch-dot" style="background:#c25536;"></span>Terracotta</span>
+            </label>
+            <label class="swatch-option">
+              <input type="radio" name="theme" value="forest" data-theme-preview {% if theme.as_str() == "forest" %}checked{% endif %}>
+              <span class="swatch-ui"><span class="swatch-dot" style="background:#2d6a4f;"></span>Forest</span>
+            </label>
+            <label class="swatch-option">
+              <input type="radio" name="theme" value="cobalt" data-theme-preview {% if theme.as_str() == "cobalt" %}checked{% endif %}>
+              <span class="swatch-ui"><span class="swatch-dot" style="background:#2c5cc5;"></span>Cobalt</span>
+            </label>
+            <label class="swatch-option">
+              <input type="radio" name="theme" value="plum" data-theme-preview {% if theme.as_str() == "plum" %}checked{% endif %}>
+              <span class="swatch-ui"><span class="swatch-dot" style="background:#7c3f68;"></span>Plum</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="passcode">Optional passcode</label>
+          <input id="passcode" name="passcode" type="password" maxlength="100" autocomplete="new-password" placeholder="Leave blank for open link">
+          <span class="hint">Guests enter this once to unlock the invite.</span>
+        </div>
+
+        <div class="field stack-xs" style="justify-content:center;">
+          <label class="checkbox-row">
+            <input type="checkbox" name="allow_guest_items" value="1" checked>
+            <span>
+              <strong>Allow guests to suggest items</strong>
+              <span>Anyone can add new lines to the bring-list.</span>
+            </span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" name="hide_guest_list" value="1">
+            <span>
+              <strong>Hide guest list from guests</strong>
+              <span>Only you see names; guests only see totals.</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="row-between" style="padding-top:6px;">
+        <a class="btn btn-ghost" href="/">Cancel</a>
+        <button class="btn btn-primary btn-lg" type="submit">Create Event &amp; Get Link</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

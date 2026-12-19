@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Gather — Ad-free Event RSVPs, Date Polls &amp; Bring-Lists{% endblock %}
+
+{% block content %}
+<div class="container stack">
+  <section class="hero">
+    <span class="eyebrow">Calm, private event planning</span>
+    <h1>Gather people without making them create an account.</h1>
+    <p class="hero-lead">
+      Share one clean link for date polling, RSVPs with automatic waitlists,
+      potluck sign-ups, and calendar invites — zero ads, zero tracking, zero sign-ups.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="/new">+ Create an Event</a>
+    </div>
+    <p class="hero-note">Instant shareable link &middot; Optional passcode &middot; Private host dashboard</p>
+  </section>
+
+  {% if !recent_events.is_empty() %}
+    <section class="card card-compact card-subtle" aria-labelledby="recent-heading">
+      <div class="section-head" style="margin-bottom:10px;">
+        <h2 id="recent-heading" style="font-size:1.15rem;">Your recent events</h2>
+        <span class="section-sub">Saved in this browser</span>
+      </div>
+      <div class="recent-list">
+        {% for ev in recent_events %}
+          <a class="recent-item" href="/e/{{ ev.slug }}">
+            <span class="recent-title">{{ ev.title }}</span>
+            {% if ev.status.as_str() == "closed" %}
+              <span class="badge badge-closed">Closed</span>
+            {% else %}
+              <span class="badge badge-open">Open</span>
+            {% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="feature-grid" aria-label="Features">
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"/>
+          <path d="M8 2v4M16 2v4M3 10h18"/>
+          <path d="m9 15 2 2 4-4"/>
+        </svg>
+      </div>
+      <h3>Date Poll &rarr; Lock Date</h3>
+      <p>Offer a few candidate times, let guests mark yes/maybe/no, and lock the winning slot into a confirmed invite with one click.</p>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+      <h3>Zero-Account RSVPs + Waitlist</h3>
+      <p>Guests reply in seconds with party size and notes, keep a private edit link, and automatically join a waitlist when headcount hits your cap.</p>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="m9 14 2 2 4-4"/>
+        </svg>
+      </div>
+      <h3>Bring-List + .ics + QR</h3>
+      <p>Coordinate drinks, snacks, or gear without duplicates. Every event includes a downloadable calendar file and printable QR code.</p>
+    </article>
+  </section>
+
+  <section class="selfhost-strip" aria-labelledby="selfhost-heading">
+    <div class="stack-xs">
+      <h2 id="selfhost-heading" style="font-size:1.35rem;">Small enough to run anywhere.</h2>
+      <p class="section-sub" style="font-size:0.94rem;">
+        Gather compiles to a single Rust binary backed by SQLite in WAL mode.
+        No Redis, no separate database server, no background trackers — just fast server-rendered pages you own completely.
+      </p>
+    </div>
+    <div class="selfhost-stats">
+      <div class="mini-stat">
+        <strong>~10 MB</strong>
+        <span>RAM idle</span>
+      </div>
+      <div class="mini-stat">
+        <strong>1</strong>
+        <span>binary</span>
+      </div>
+      <div class="mini-stat">
+        <strong>0</strong>
+        <span>trackers</span>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
