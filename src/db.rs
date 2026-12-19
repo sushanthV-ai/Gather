@@ -351,6 +351,16 @@ pub async fn upsert_poll_votes(
         .await?;
     }
 
+    sqlx::query(
+        "UPDATE poll_votes SET voter_name = ?, updated_at = ? WHERE event_id = ? AND voter_token_hash = ?",
+    )
+    .bind(voter_name)
+    .bind(&now)
+    .bind(event_id)
+    .bind(voter_token_hash)
+    .execute(&mut *tx)
+    .await?;
+
     tx.commit().await?;
     Ok(())
 }

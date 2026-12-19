@@ -197,7 +197,7 @@ pub async fn update_event(
         "open".to_string()
     };
 
-    let mut new_passcode_hash_owned: Option<String> = None;
+    let new_passcode_hash_owned: Option<String>;
     let passcode_update: Option<Option<&str>> = match form.passcode_action.trim() {
         "clear" => Some(None),
         "set" => {
