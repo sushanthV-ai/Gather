@@ -14,7 +14,7 @@ const MAX_NAME_CHARS: usize = 80;
 const MAX_NOTE_CHARS: usize = 240;
 const MAX_EXTRA_GUESTS: i64 = 10;
 
-const DEFAULT_GEMINI_MODEL: &str = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL: &str = "gemini-3.5-flash-lite";
 const DEFAULT_OPENROUTER_MODEL: &str = "google/gemini-2.5-flash";
 
 const SYSTEM_PROMPT: &str = "\
