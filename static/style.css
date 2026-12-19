@@ -1564,3 +1564,38 @@ textarea:focus {
     box-shadow: none !important;
   }
 }
+
+/* Optional isolated AI RSVP quick-fill assistant */
+.agent-details {
+  margin-bottom: 14px;
+}
+
+.agent-details summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agent-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.agent-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+
+.agent-missing {
+  outline: 2px solid var(--warn);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.agent-error {
+  color: var(--bad);
+}

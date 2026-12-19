@@ -21,6 +21,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         // Health & static assets
         .route("/healthz", get(home::healthz))
+        .route("/api/agent/fill", post(crate::ai_agent::fill_rsvp))
         .route("/static/style.css", get(home::style_css))
         .route("/static/app.js", get(home::app_js))
         // Home & event creation

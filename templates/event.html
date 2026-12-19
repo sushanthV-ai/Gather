@@ -326,6 +326,17 @@
         </div>
       {% endif %}
 
+      <details class="agent-details no-print" id="agent-rsvp-details">
+        <summary class="btn btn-ghost btn-sm" style="padding-left:4px;">&#10024; Quick-fill RSVP from a message</summary>
+        <div class="agent-box">
+          <div class="copy-box">
+            <input id="agent-rsvp-prompt" type="text" maxlength="1000" placeholder="e.g. I'm Sam, coming with my partner, vegetarian and arriving at 7pm">
+            <button id="agent-rsvp-btn" class="btn btn-sm" type="button">Fill Form</button>
+          </div>
+          <p id="agent-rsvp-feedback" class="hint" role="status" aria-live="polite" style="margin-top:6px;"></p>
+        </div>
+      </details>
+
       <form class="stack-sm no-print" method="post" action="/e/{{ event.slug }}/rsvp">
         <div class="field">
           <span class="field-label">Your response *</span>

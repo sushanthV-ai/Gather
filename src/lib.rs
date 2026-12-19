@@ -1,3 +1,4 @@
+pub mod ai_agent;
 pub mod config;
 pub mod db;
 pub mod error;
